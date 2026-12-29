@@ -7,14 +7,17 @@ import 'package:login_firebase/fcm_token_card.dart';
 import 'package:login_firebase/models/activity.dart';
 import 'package:login_firebase/models/app_notification.dart';
 import 'package:login_firebase/models/chat.dart';
+import 'package:login_firebase/models/run.dart';
 import 'package:login_firebase/models/user_profile.dart';
 import 'package:login_firebase/notification_detail_screen.dart';
 import 'package:login_firebase/notification_service.dart';
 import 'package:login_firebase/screens/chat_list_screen.dart';
 import 'package:login_firebase/screens/chat_room_screen.dart';
 import 'package:login_firebase/screens/contacts_screen.dart';
-import 'package:login_firebase/screens/inbox_screen.dart';
+import 'package:login_firebase/screens/inbox_saacreen.dart';
 import 'package:login_firebase/screens/profile_screen.dart';
+import 'package:login_firebase/screens/run_history_screen.dart';
+import 'package:login_firebase/screens/run_screen.dart';
 import 'package:login_firebase/widgets/chat_widgets.dart';
 import 'package:login_firebase/widgets/dashboard_widgets.dart';
 
@@ -25,6 +28,7 @@ import 'package:login_firebase/widgets/dashboard_widgets.dart';
 ///   2. POST /api/me/devices   → FCM token HP ini didaftarkan ke backend
 ///   3. GET  /api/me/notifications → notifikasi terbaru + jumlah belum dibaca
 ///   4. GET  /api/me/chats → daftar chat + jumlah pesan belum dibaca ([Materi 10])
+///   5. GET  /api/me/runs?limit=1 → total jarak lari untuk kartu Lari ([Materi 12])
 ///
 /// [Materi 10] Tampilan ala WhatsApp: sapaan, kartu Chat, Statistik,
 /// Aktivitas Terbaru, dan Aksi Cepat. Logout & FCM token pindah ke menu (i).
@@ -41,6 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late Future<UserProfile> _profileFuture;
   NotificationPage? _notifs; // notifikasi terbaru + unreadCount
   ChatList? _chats; // [Materi 10] daftar chat + totalUnread
+  RunTotals? _runTotals; // [Materi 12] total lari untuk kartu Lari
   StreamSubscription? _messageSub;
   Timer? _refreshTimer;
 
@@ -52,9 +57,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _profileFuture = _syncWithBackend();
     // Ada notifikasi masuk saat aplikasi dibuka → perbarui badge
-    _messageSub = NotificationService.onForegroundMessage.listen((_) => _loadUnread());
+    _messageSub = NotificationService.onForegroundMessage.listen(
+      (_) => _loadUnread(),
+    );
     // [Materi 10] Segarkan ringkasan setiap 30 detik (sekaligus menjaga status "Online")
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadUnread());
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _loadUnread(),
+    );
   }
 
   @override
@@ -94,6 +104,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } on ApiException catch (e) {
       debugPrint('[API] Gagal memuat jumlah chat belum dibaca: $e');
     }
+    // [Materi 12] total lari (cukup 1 lari, yang dibutuhkan hanya summary)
+    try {
+      final runs = await ApiService.getRuns(limit: 1);
+      if (mounted) setState(() => _runTotals = runs.totals);
+    } on ApiException catch (e) {
+      debugPrint('[API] Gagal memuat ringkasan lari: $e');
+    }
   }
 
   void _retry() => setState(() => _profileFuture = _syncWithBackend());
@@ -132,10 +149,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// [Materi 10]
   Future<void> _openChats() => _go(const ChatListScreen());
 
+  /// [Materi 12]
+  Future<void> _openRun() => _go(const RunScreen());
+  Future<void> _openRunHistory() => _go(const RunHistoryScreen());
+
   Future<void> _openActivity(RecentActivity a) {
     if (a.kind == ActivityKind.chat) {
       final c = a.chat!;
-      return _go(ChatRoomScreen(chatId: c.id, title: c.title, avatarSeed: c.peer?.id ?? c.id));
+      return _go(
+        ChatRoomScreen(
+          chatId: c.id,
+          title: c.title,
+          avatarSeed: c.peer?.id ?? c.id,
+        ),
+      );
     }
     return _go(NotificationDetailScreen(data: a.notification!.toDetailMap()));
   }
@@ -146,10 +173,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       await _loadUnread();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Semua notifikasi ditandai sudah dibaca')));
+        const SnackBar(content: Text('Semua notifikasi ditandai sudah dibaca')),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -167,7 +196,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text(p?.displayName ?? widget.user.email ?? '-'),
-                subtitle: Text('${widget.user.email ?? ''}  •  ${p?.role ?? '-'}'),
+                subtitle: Text(
+                  '${widget.user.email ?? ''}  •  ${p?.role ?? '-'}',
+                ),
               ),
               const ExpansionTile(
                 leading: Icon(Icons.vpn_key_outlined),
@@ -176,7 +207,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Logout', style: TextStyle(color: Colors.red)),
+                title: const Text(
+                  'Logout',
+                  style: TextStyle(color: Colors.red),
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   _logout();
@@ -270,15 +304,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Chat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      const Text(
+                        'Chat',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       Text(
-                        _chatUnread > 0 ? '$_chatUnread pesan belum dibaca' : 'Kirim pesan ke teman & dosen',
+                        _chatUnread > 0
+                            ? '$_chatUnread pesan belum dibaca'
+                            : 'Kirim pesan ke teman & dosen',
                         style: const TextStyle(color: Colors.black54),
                       ),
                     ],
                   ),
                 ),
                 const Icon(Icons.chevron_right, color: Colors.black45),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          // [Materi 12] kartu Lari: buka pelacak, atau langsung ke Riwayat
+          DashboardCard(
+            onTap: _openRun,
+            child: Row(
+              children: [
+                IconBubble(
+                  icon: Icons.directions_run,
+                  color: Colors.deepOrange.shade700,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Lari',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        (_runTotals?.totalRuns ?? 0) > 0
+                            ? 'Total ${formatJarak(_runTotals!.totalDistanceM)} km • ${_runTotals!.totalRuns} lari'
+                            : 'Lacak jarak, waktu & pace lari Anda',
+                        style: const TextStyle(color: Colors.black54),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _openRunHistory,
+                  child: const Text('Riwayat'),
+                ),
               ],
             ),
           ),
@@ -316,12 +397,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ? const ListTile(
                     leading: Icon(Icons.schedule),
                     title: Text('Belum ada aktivitas'),
-                    subtitle: Text('Pesan & notifikasi terbaru akan muncul di sini'),
+                    subtitle: Text(
+                      'Pesan & notifikasi terbaru akan muncul di sini',
+                    ),
                   )
                 : Column(
                     children: [
                       for (final a in activities)
-                        ActivityTile(activity: a, onTap: () => _openActivity(a)),
+                        ActivityTile(
+                          activity: a,
+                          onTap: () => _openActivity(a),
+                        ),
                     ],
                   ),
           ),
@@ -330,20 +416,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Row(
             children: [
               Expanded(
-                child: QuickAction(icon: Icons.edit_note, label: 'Ubah\nProfil', onTap: () => _openProfile(p)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: QuickAction(icon: Icons.inbox_outlined, label: 'Kotak\nMasuk', onTap: _openInbox),
+                child: QuickAction(
+                  icon: Icons.edit_note,
+                  label: 'Ubah\nProfil',
+                  onTap: () => _openProfile(p),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: QuickAction(
-                    icon: Icons.add_comment_outlined, label: 'Chat\nBaru', onTap: () => _go(const ContactsScreen())),
+                  icon: Icons.inbox_outlined,
+                  label: 'Kotak\nMasuk',
+                  onTap: _openInbox,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: QuickAction(icon: Icons.done_all, label: 'Tandai\nDibaca', onTap: _markAllRead),
+                child: QuickAction(
+                  icon: Icons.add_comment_outlined,
+                  label: 'Chat\nBaru',
+                  onTap: () => _go(const ContactsScreen()),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: QuickAction(
+                  icon: Icons.done_all,
+                  label: 'Tandai\nDibaca',
+                  onTap: _markAllRead,
+                ),
               ),
             ],
           ),
@@ -369,11 +470,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Halo, $firstName', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                Text(
+                  'Halo, $firstName',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
-                  p.isComplete ? '${p.nim} • ${p.prodi}' : 'Lengkapi profil Anda (NIM & prodi) →',
-                  style: TextStyle(color: p.isComplete ? Colors.black54 : Colors.orange.shade800),
+                  p.isComplete
+                      ? '${p.nim} • ${p.prodi}'
+                      : 'Lengkapi profil Anda (NIM & prodi) →',
+                  style: TextStyle(
+                    color: p.isComplete
+                        ? Colors.black54
+                        : Colors.orange.shade800,
+                  ),
                 ),
               ],
             ),
