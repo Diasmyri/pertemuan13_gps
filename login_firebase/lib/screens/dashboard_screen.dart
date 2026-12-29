@@ -14,7 +14,7 @@ import 'package:login_firebase/notification_service.dart';
 import 'package:login_firebase/screens/chat_list_screen.dart';
 import 'package:login_firebase/screens/chat_room_screen.dart';
 import 'package:login_firebase/screens/contacts_screen.dart';
-import 'package:login_firebase/screens/inbox_saacreen.dart';
+import 'package:login_firebase/screens/inbox_screen.dart';
 import 'package:login_firebase/screens/profile_screen.dart';
 import 'package:login_firebase/screens/run_history_screen.dart';
 import 'package:login_firebase/screens/run_screen.dart';
