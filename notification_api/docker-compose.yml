@@ -30,6 +30,7 @@ services:
       - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
       - ./schema_chat.sql:/docker-entrypoint-initdb.d/03-schema_chat.sql:ro  # [Materi 10] chat
+      - ./schema_lari.sql:/docker-entrypoint-initdb.d/04-schema_lari.sql:ro  # [Materi 12] pelacak lari
       # Data MySQL disimpan di volume agar tidak hilang saat container dihapus
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -53,7 +54,7 @@ services:
       DB_HOST: db
       DB_PORT: 3306
       DB_USER: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rahasia}
+      DB_PASSWORD:
       DB_NAME: kampus_notif
       ADMIN_API_KEY: ${ADMIN_API_KEY:?Isi ADMIN_API_KEY di file .env (salin dari .env.example)}
       SERVICE_ACCOUNT_FILE: /run/secrets/service_account
