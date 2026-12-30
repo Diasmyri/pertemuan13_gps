@@ -1,4 +1,4 @@
-# pertemuan13_gps
+﻿# pertemuan13_gps
 
 Aplikasi mobile untuk mata kuliah Aplikasi Mobile. Isinya login Firebase, notifikasi, chat, dan pelacak lari GPS.
 
@@ -75,11 +75,11 @@ docs/screenshots/   Gambar hasil pengujian
 
 | Pengujian | Hasil |
 |---|---|
-| Unit test pelacak lari | ✅ 13 test lulus |
-| Import schema lari ke database | ✅ Tabel jadi 9, ada `runs` dan `run_points` |
-| Backend + ngrok | ✅ Jalan, HP bisa akses |
-| Aplikasi di HP fisik | ✅ Terpasang dan terbuka |
-| Simpan hasil lari | ✅ Data masuk database |
+| Unit test pelacak lari | âœ… 13 test lulus |
+| Import schema lari ke database | âœ… Tabel jadi 9, ada `runs` dan `run_points` |
+| Backend + ngrok | âœ… Jalan, HP bisa akses |
+| Aplikasi di HP fisik | âœ… Terpasang dan terbuka |
+| Simpan hasil lari | âœ… Data masuk database |
 
 ## Screenshot Pengujian
 
@@ -95,6 +95,12 @@ Data hasil lari di tabel `runs` database `kampus_notif`:
 
 ![Tabel runs di phpMyAdmin](docs/screenshots/05-database-runs.png)
 
+## Video Pengujian
+
+Video pengujian pelacak lari GPS dari Dashboard, Riwayat, Start lari, Finish, Simpan, sampai hasil lari masuk Riwayat:
+
+[Tonton video pengujian](docs/videos/video-pengujian.mp4)
+
 ## Catatan
 
 - Jangan commit `.env` dan `service-account.json`, itu file rahasia.
@@ -102,4 +108,5 @@ Data hasil lari di tabel `runs` database `kampus_notif`:
 
 ## Pembuat
 
-Dias Mayri — NIM 1124160056 — Kelas TI24PSE3 — Mata Kuliah Aplikasi Mobile
+Dias Mayri â€” NIM 1124160056 â€” Kelas TI24PSE3 â€” Mata Kuliah Aplikasi Mobile
+
