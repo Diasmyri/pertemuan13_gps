@@ -1,4 +1,4 @@
-﻿# pertemuan13_gps
+# pertemuan13_gps
 
 Aplikasi mobile untuk mata kuliah Aplikasi Mobile. Isinya login Firebase, notifikasi, chat, dan pelacak lari GPS.
 
@@ -75,11 +75,11 @@ docs/screenshots/   Gambar hasil pengujian
 
 | Pengujian | Hasil |
 |---|---|
-| Unit test pelacak lari | âœ… 13 test lulus |
-| Import schema lari ke database | âœ… Tabel jadi 9, ada `runs` dan `run_points` |
-| Backend + ngrok | âœ… Jalan, HP bisa akses |
-| Aplikasi di HP fisik | âœ… Terpasang dan terbuka |
-| Simpan hasil lari | âœ… Data masuk database |
+| Unit test pelacak lari | Berhasil - 13 test lulus |
+| Import schema lari ke database | Berhasil - Tabel jadi 9, ada `runs` dan `run_points` |
+| Backend + ngrok | Berhasil - Jalan, HP bisa akses |
+| Aplikasi di HP fisik | Berhasil - Terpasang dan terbuka |
+| Simpan hasil lari | Berhasil - Data masuk database |
 
 ## Screenshot Pengujian
 
